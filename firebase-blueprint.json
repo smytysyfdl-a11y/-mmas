@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "UserProfileStats": {
+      "title": "UserProfileStats",
+      "description": "User gamification stats, coins, XP, streak, and unlocked themes/avatars.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "unlockedThemes": { "type": "array" },
+        "unlockedAvatars": { "type": "array" },
+        "activeTheme": { "type": "string" },
+        "activeAvatar": { "type": "string" },
+        "streakCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "xp",
+        "coins",
+        "unlockedThemes",
+        "unlockedAvatars",
+        "activeTheme",
+        "activeAvatar",
+        "streakCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedQuiz": {
+      "title": "SavedQuiz",
+      "description": "A generated or imported interactive Arabic quiz saved in a user's personal library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["TEXT", "IMAGE", "PDF", "SHARED"] },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "tashkeelEnabled": { "type": "boolean" },
+        "questionCount": { "type": "integer" },
+        "timerMinutes": { "type": "integer" },
+        "shareCode": { "type": "string" },
+        "questions": { "type": "array" },
+        "lastScorePercent": { "type": "integer" },
+        "attemptCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceType",
+        "difficulty",
+        "tashkeelEnabled",
+        "questionCount",
+        "timerMinutes",
+        "shareCode",
+        "questions",
+        "lastScorePercent",
+        "attemptCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "An immutable record of a completed quiz or exam session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "quizTitle": { "type": "string" },
+        "subject": { "type": "string" },
+        "playMode": { "type": "string", "enum": ["STUDY", "EXAM"] },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "scorePercent": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "timedOut": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "quizId",
+        "quizTitle",
+        "playMode",
+        "difficulty",
+        "scorePercent",
+        "correctCount",
+        "totalQuestions",
+        "elapsedSeconds",
+        "timedOut",
+        "createdAt"
+      ]
+    },
+    "SharedQuiz": {
+      "title": "SharedQuiz",
+      "description": "A link-addressable quiz snapshot shared for friend challenges.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "tashkeelEnabled": { "type": "boolean" },
+        "questionCount": { "type": "integer" },
+        "timerMinutes": { "type": "integer" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "title",
+        "difficulty",
+        "tashkeelEnabled",
+        "questionCount",
+        "timerMinutes",
+        "questions",
+        "createdAt"
+      ]
+    },
+    "ChallengeEntry": {
+      "title": "ChallengeEntry",
+      "description": "A friend's leaderboard submission on a shared quiz challenge.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "scorePercent": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarId",
+        "scorePercent",
+        "correctCount",
+        "totalQuestions",
+        "elapsedSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfileStats" },
+      "description": "User gamification stats and unlocked themes/avatars."
+    },
+    "/users/{userId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/SavedQuiz" },
+      "description": "Private user library of generated and imported quizzes."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Private user history of completed study/exam attempts."
+    },
+    "/shared_quizzes/{shareCode}": {
+      "schema": { "$ref": "#/entities/SharedQuiz" },
+      "description": "Link-addressable shared quiz snapshots accessible via exact shareCode."
+    },
+    "/shared_quizzes/{shareCode}/leaderboard/{entryUserId}": {
+      "schema": { "$ref": "#/entities/ChallengeEntry" },
+      "description": "Friend challenge leaderboard scores and completion times for a shared quiz."
+    }
+  }
+}

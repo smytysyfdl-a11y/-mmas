@@ -1,0 +1,278 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSourceType(val) {
+      return val in ['TEXT', 'IMAGE', 'PDF', 'SHARED'];
+    }
+
+    function isValidDifficulty(val) {
+      return val in ['EASY', 'MEDIUM', 'HARD'];
+    }
+
+    function isValidPlayMode(val) {
+      return val in ['STUDY', 'EXAM'];
+    }
+
+    function isValidUserProfileStats(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.unlockedThemes is list && data.unlockedThemes.size() >= 1 && data.unlockedThemes.size() <= 20 &&
+             data.unlockedThemes[0] is string &&
+             data.unlockedAvatars is list && data.unlockedAvatars.size() >= 1 && data.unlockedAvatars.size() <= 20 &&
+             data.unlockedAvatars[0] is string &&
+             data.activeTheme is string && data.activeTheme.size() >= 1 && data.activeTheme.size() <= 40 &&
+             data.activeAvatar is string && data.activeAvatar.size() >= 1 && data.activeAvatar.size() <= 40 &&
+             data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 100000;
+    }
+
+    function isValidSavedQuiz(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60)) &&
+             data.sourceType is string && isValidSourceType(data.sourceType) &&
+             data.difficulty is string && isValidDifficulty(data.difficulty) &&
+             data.tashkeelEnabled is bool &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 30 &&
+             data.timerMinutes is int && data.timerMinutes >= 0 && data.timerMinutes <= 180 &&
+             data.shareCode is string && data.shareCode.size() <= 64 &&
+             data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 30 &&
+             data.questions[0] is map &&
+             data.lastScorePercent is int && data.lastScorePercent >= 0 && data.lastScorePercent <= 100 &&
+             data.attemptCount is int && data.attemptCount >= 0 && data.attemptCount <= 100000;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 128 &&
+             data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 120 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60)) &&
+             data.playMode is string && isValidPlayMode(data.playMode) &&
+             data.difficulty is string && isValidDifficulty(data.difficulty) &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 30 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 30 &&
+             data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 10800 &&
+             data.timedOut is bool;
+    }
+
+    function isValidSharedQuiz(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60)) &&
+             data.difficulty is string && isValidDifficulty(data.difficulty) &&
+             data.tashkeelEnabled is bool &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 30 &&
+             data.timerMinutes is int && data.timerMinutes >= 0 && data.timerMinutes <= 180 &&
+             data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 30 &&
+             data.questions[0] is map;
+    }
+
+    function isValidChallengeEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 30 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 30 &&
+             data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 10800;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(docId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'xp', 'coins', 'unlockedThemes', 'unlockedAvatars',
+                         'activeTheme', 'activeAvatar', 'streakCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'xp', 'coins', 'unlockedThemes', 'unlockedAvatars',
+                         'activeTheme', 'activeAvatar', 'streakCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfileStats(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(docId) &&
+                       isValidUserProfileStats(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'xp', 'coins', 'unlockedThemes', 'unlockedAvatars',
+                         'activeTheme', 'activeAvatar', 'streakCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+    }
+
+    match /users/{userId}/quizzes/{quizId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(quizId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(quizId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'sourceType', 'difficulty', 'tashkeelEnabled',
+                         'questionCount', 'timerMinutes', 'shareCode', 'questions',
+                         'lastScorePercent', 'attemptCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'subject', 'sourceType', 'difficulty', 'tashkeelEnabled',
+                         'questionCount', 'timerMinutes', 'shareCode', 'questions',
+                         'lastScorePercent', 'attemptCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidSavedQuiz(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(quizId) &&
+                       isValidSavedQuiz(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['shareCode', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastScorePercent', 'attemptCount', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(quizId);
+    }
+
+    match /users/{userId}/attempts/{attemptId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(attemptId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(attemptId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'quizId', 'quizTitle', 'playMode', 'difficulty',
+                         'scorePercent', 'correctCount', 'totalQuestions',
+                         'elapsedSeconds', 'timedOut', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'quizId', 'quizTitle', 'subject', 'playMode', 'difficulty',
+                         'scorePercent', 'correctCount', 'totalQuestions',
+                         'elapsedSeconds', 'timedOut', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidQuizAttempt(incoming());
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(attemptId);
+    }
+
+    match /shared_quizzes/{shareCode} {
+      // Direct get by exact shareCode only; never allow listing/scraping
+      allow get: if isSignedIn() && isValidId(shareCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(shareCode) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'title', 'difficulty', 'tashkeelEnabled',
+                         'questionCount', 'timerMinutes', 'questions', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'title', 'subject', 'difficulty', 'tashkeelEnabled',
+                         'questionCount', 'timerMinutes', 'questions', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidSharedQuiz(incoming());
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(shareCode) && existing().ownerId == request.auth.uid;
+
+      match /leaderboard/{entryUserId} {
+        allow get: if isSignedIn() && isValidId(shareCode) && isValidId(entryUserId);
+        allow list: if isSignedIn() && isValidId(shareCode);
+
+        allow create: if isSignedIn() &&
+                         isValidId(shareCode) &&
+                         isValidId(entryUserId) &&
+                         request.auth.uid == entryUserId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'displayName', 'avatarId', 'scorePercent',
+                           'correctCount', 'totalQuestions', 'elapsedSeconds',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'displayName', 'avatarId', 'scorePercent',
+                           'correctCount', 'totalQuestions', 'elapsedSeconds',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidChallengeEntry(incoming()) &&
+                         exists(/databases/$(database)/documents/shared_quizzes/$(shareCode));
+
+        allow update: if isSignedIn() &&
+                         isValidId(shareCode) &&
+                         isValidId(entryUserId) &&
+                         request.auth.uid == entryUserId &&
+                         isValidChallengeEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'avatarId', 'scorePercent',
+                           'correctCount', 'totalQuestions', 'elapsedSeconds', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(shareCode) && request.auth.uid == entryUserId;
+      }
+    }
+  }
+}

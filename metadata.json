@@ -1,0 +1,6 @@
+{
+  "name": "اختبرني",
+  "description": "تطبيق ذكي لتحويل النصوص والصور وملفات PDF إلى اختبارات عربية تفاعلية متنوعة مع مؤقت وشرح للإجابات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
